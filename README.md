@@ -17,6 +17,7 @@ Personal agent skills and command wrappers.
 - `oft`
 - `pr-private-review`
 - `pr-status`
+- `project-update`
 - `retrace`
 - `review-sweep`
 - `session-report`
