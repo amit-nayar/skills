@@ -1,0 +1,57 @@
+{
+  "cycle_teams": [
+    "AND",
+    "IOS",
+    "HYB"
+  ],
+  "mobile_teams": [
+    "MOB",
+    "AND",
+    "IOS",
+    "HYB"
+  ],
+  "prioritization_label_groups": [
+    "CS-Prioritization",
+    "SUP-Prioritization",
+    "SALES-Prioritization"
+  ],
+  "members": [
+    {
+      "name": "Amit Nayar",
+      "short": "Amit",
+      "email": "amit@nutrient.io"
+    },
+    {
+      "name": "Stefan Kieleithner",
+      "short": "Stefan",
+      "email": "stefan@nutrient.io"
+    },
+    {
+      "name": "Shadrach Mensah",
+      "short": "Shady",
+      "email": "shadrach.mensah@nutrient.io"
+    },
+    {
+      "name": "Nishant Desai",
+      "short": "Nishant",
+      "email": "nishant@nutrient.io"
+    },
+    {
+      "name": "Akshay Sharma",
+      "short": "Akshay",
+      "email": "akshay.sharma@nutrient.io"
+    },
+    {
+      "name": "Michael Kellner",
+      "short": "Michael",
+      "email": "michael.kellner@nutrient.io"
+    },
+    {
+      "name": "Julius Kato Mutumba",
+      "short": "Kato",
+      "email": "julius@nutrient.io"
+    }
+  ],
+  "notion_agenda_page": "https://app.notion.com/p/428e1255d6bc810a908eeed9edaf1075",
+  "notion_parent_page": "https://app.notion.com/p/32fe1255d6bc80fa8ec7fee65e0afceb"
+}

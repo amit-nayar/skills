@@ -14,6 +14,7 @@ Personal agent skills and command wrappers.
 - `git-spice`
 - `grill-me`
 - `handoff`
+- `mobile-cycles`
 - `oft`
 - `pr-private-review`
 - `pr-status`
