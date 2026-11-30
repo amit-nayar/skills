@@ -88,9 +88,9 @@ Match the existing sections exactly. Use the most recent dated section on the pa
 <one line on cycle state, e.g. whether the next cycle is planned yet>
 
 - **<short name>**
-  - Done: <task groups, comma-separated>
-  - In progress: <task groups; "(in review)" where that is the state>
-  - Todo: <task groups, or "none">
+  - Done: [<task group>](<project or issue url>), ...
+  - In progress: [<task group>](<url>) (in review), ...
+  - Todo: [<task group>](<url>), ... or none
 ...
 
 ### Customer prioritisation (CS / SUP / SALES labels)
@@ -123,7 +123,10 @@ Rules:
 - **High level, not a ticket list.** Linear has the details, so the page must not duplicate them.
   Each of Done / In progress / Todo is one line of task groups (for example "iLovePDF fixes
   (Reader View, content editing)", "remaining dialogs to adaptive sheets"), roughly 2-5 groups,
-  with **no issue keys or links** in the people section. Map Linear state types: completed → Done,
+  with **no visible issue keys**. Make each task group's words an inline link instead: to its
+  Linear project when the group is (part of) one project, otherwise to its main issue; split a
+  group like "crash and memory fixes" so each word links its own issue. Every group gets a link,
+  so readers can click through without the page listing tickets. Map Linear state types: completed → Done,
   started → In progress (In Review included), unstarted/backlog → Todo.
 - No counts of how much someone did, no adjectives about pace or load.
 - Customer prioritisation and unowned issues stay short too: link the issue keys there (they are

@@ -23,7 +23,7 @@ ISSUE_FIELDS = """
   identifier title url priority priorityLabel createdAt updatedAt completedAt startedAt
   state { name type }
   assignee { name email }
-  project { name }
+  project { name url }
   team { key }
   cycle { id number }
   labels { nodes { name parent { name } } }
@@ -70,7 +70,8 @@ def flatten(i):
     a = i.pop("assignee")
     i["assignee"] = a["name"] if a else None
     i["assigneeEmail"] = a["email"] if a else None
-    i["project"] = (i["project"] or {}).get("name")
+    proj = i.pop("project") or {}
+    i["project"], i["projectUrl"] = proj.get("name"), proj.get("url")
     i["team"] = i["team"]["key"]
     i["prs"] = sorted({m.group(0) for att in i.pop("attachments")["nodes"] for m in [PR_RE.match(att["url"] or "")] if m})
     return i
