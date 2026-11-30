@@ -229,6 +229,10 @@ point to the symptom; read the implementation, its nearby tests, and recent comm
 same lines (`git log -L` or `git log --oneline -- <path>`). Aim for a named root cause in a named
 file, not a list of files that matched a grep.
 
+If the fix is already on `origin/master`, say the issue can be marked Done now, citing the commit.
+Linear issues are Done when the fix merges to master, not when it ships in a release. Don't suggest
+keeping it open until the next release.
+
 **d. Suggested priority and fix.** Give the smallest safe fix first, then the robust follow-up if
 the minimal fix leaves structural risk, and name what could break. Suggest a priority from impact
 breadth and severity — confirmed multi-customer impact, a regression in a stable path, data loss
