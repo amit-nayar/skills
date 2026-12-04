@@ -1,6 +1,6 @@
 ---
 name: oft
-description: Generate and post a sectioned "Out for Today" summary (GitHub PRs + Claude session work + Slack discussions) to your personal Slack DM as a draft for #mobile. Groups work by workstream, writes outcome + why-it-matters bullets, and filters out small follow-ups on already-reported PRs.
+description: Generate and post a sectioned "Out for Today" summary (GitHub PRs + Claude session work + Slack discussions) to your personal Slack DM as a draft for #mobile: a short handwritten-style summary, with the detailed post as a reply in its thread. Groups work by workstream, writes outcome + why-it-matters bullets, and filters out small follow-ups on already-reported PRs.
 user-invocable: true
 allowed-tools: Bash, Read, Agent
 ---
@@ -8,9 +8,11 @@ allowed-tools: Bash, Read, Agent
 # Out for Today
 
 Generate an "Out for Today" (OFT) post from GitHub PR activity, Claude Code session history and
-Slack discussions, then post it to my personal Slack DM. I read the draft, tweak it, and repost it
-to #mobile (`C0273MG80J2`), so write it for that audience: the mobile team and engineering leads,
-who want to know what moved and why it matters, not what I touched.
+Slack discussions, then post it to my personal Slack DM as two messages: a short summary, and the
+detailed post as a reply in the summary's thread. I edit both and repost them to #mobile
+(`C0273MG80J2`) the same way: the summary as the channel message, the detailed post in its thread.
+Write for that audience: the mobile team and engineering leads, who want to know what moved and
+why it matters, not what I touched.
 
 ## The bar: what an OFT is for
 
@@ -48,7 +50,7 @@ Optional date argument: `$ARGUMENTS`
 
 Steps 2, 3 and 4 are independent and should be run together. Step 4b links each candidate to its
 Slack thread and Linear project. Step 5 filters, Step 6 groups and
-writes, Step 7 posts. **Do not end the turn until Step 7 has posted or you have decided there is
+writes the detailed post, Step 6b writes the short summary from it, Step 7 posts both. **Do not end the turn until Step 7 has posted or you have decided there is
 nothing to post.** Never hand work to a background subagent in this skill: a routine run (`claude -p`)
 that ends its turn while an agent is still working is killed after 600s, the post is lost, and the
 run still exits 0 and is marked done for the day. Everything here is done inline with the two helper
@@ -304,14 +306,70 @@ Conventions the outline must follow:
 - One **RTR** at the end only if every PR is open, non-draft and unmerged. For mixed sets, put **RTR** immediately after each qualifying PR's link.
 - No emoji.
 
+### 6b. Write the short summary
+
+The channel message is a short summary in my own voice; the detailed post goes in its thread.
+I add the parts only I know (calls, opinions, plans) before reposting, so this is a skeleton to
+edit, not a finished post. Derive it from the detailed outline; do not gather anything new.
+
+Examples of mine:
+
+```
+Out for yesterday
+• A lot of reviewer tasks - speeding up runs, fixing small issues, improving the PR comment with costs etc.
+• Merged the viewer promote to publishing automation
+• Worked on iLovePDF issues to try to get a bunch in for the 12.2 release
+• Got the encrypted library feature ready to review with examples. Will ship in 12.3.
+```
+
+```
+Out for yesterday:
+• Continue the text extraction memory reduction. Split to 2 prs. One makes a patch on PDFium, the other is our loading. Memory fix · Parser fix
+• Code review tooling. Handling REVIEW.md files and others. Cont. with the eval work :thread:
+• Copy board automation improvements and fixes
+```
+
+Rules:
+- Same header label as the detailed post.
+- One bullet per section of the detailed post, at most 5; merge small sections. A day with a single story is one bullet.
+- About 15 words. Plain and casual: lead with the topic or "Worked on", "Merged", "Started", "Continued"; lowercase fragments are fine. No mechanism, no numbers unless the number is the story (a version shipped, 5.7 GiB to 639 MiB).
+- At most one link per bullet, only when the bullet is about one PR, issue or thread; usually none.
+- End the bullet with the most detail behind it with ` :thread:`.
+- Never invent opinions, meetings, people or plans; I add those.
+- Finish with a `## Today` section holding one `- …` bullet as the placeholder for my plans.
+
+```bash
+cat > "$SCRATCH/short.md" <<'OUTLINE'
+Out for yesterday:
+- Reviewer work: faster runs, small fixes, review cost in the PR comment :thread:
+- Merged the Viewer release automation
+- iLovePDF Reader View fixes for 12.2
+
+## Today
+- …
+OUTLINE
+python3 ~/dev/me/skills/oft/scripts/build_message.py "$SCRATCH/short.md" "$USER_ID" --summary --preview
+```
+
 ### 7. Post to the personal DM
 
-- ```bash
-  curl -s https://slack.com/api/chat.postMessage --header "Authorization: Bearer $SLACK_API_TOKEN_OFT" --header "Content-Type: application/json; charset=utf-8" --data @"$SCRATCH/oft.json"
-  ```
-  Use `--header`, not `-H`, and check `"ok": true` in the response.
-- Before posting, read the builder's stderr: an error means a `Discussions` bullet lacks its thread; a warning means a bullet has no link. Fix the outline or confirm there is no related thread.
-- Confirm to the user that it was posted and include the `--preview` text in the reply so the routine log shows what went out.
+Post the summary, then the detailed post as a reply in its thread:
+
+```bash
+post() { curl -s https://slack.com/api/chat.postMessage --header "Authorization: Bearer $SLACK_API_TOKEN_OFT" \
+  --header "Content-Type: application/json; charset=utf-8" --data @"$1"; }
+python3 ~/dev/me/skills/oft/scripts/build_message.py "$SCRATCH/short.md" "$USER_ID" --summary > "$SCRATCH/short.json"
+post "$SCRATCH/short.json" > "$SCRATCH/short.out"
+DM=$(jq -er 'select(.ok) | .channel' "$SCRATCH/short.out") && PARENT_TS=$(jq -er '.ts' "$SCRATCH/short.out")
+python3 ~/dev/me/skills/oft/scripts/build_message.py "$SCRATCH/outline.md" "$DM" --thread-ts "$PARENT_TS" > "$SCRATCH/oft.json"
+post "$SCRATCH/oft.json" | jq -e '.ok'
+```
+
+- The reply goes to the self-DM's `D…` channel id from the first response, not `$USER_ID`.
+- Stop if either response lacks `"ok": true`; if only the reply failed, say the summary is in the DM without its thread.
+- Use `--header`, not `-H`.
+- Before posting, read the builder's stderr: an error means a `Discussions` bullet lacks its thread, or the summary has sub-bullets or too many bullets; a warning means a detailed bullet has no link. Fix the outline or confirm there is no related thread.
+- Confirm to the user that both were posted and include both `--preview` texts in the reply so the routine log shows what went out.
 - If nothing meets the bar, post nothing and say so.
 
 ## Pitfalls
@@ -326,4 +384,5 @@ Conventions the outline must follow:
 8. **Don't put a date in the header.**
 9. **Don't guess weekday names.** Every day name in the post comes from `date`; a wrong day name in the header is the most visible mistake possible.
 10. **Don't summarise a conversation without linking it.** Discussions bullets and any "prompted by / agreed / decided" bullet need a `Thread` link, and work that belongs to a Linear project needs a `Linear` link (Step 4b); a reader who wants the context must be one click from it.
-11. **Slack search results HTML-escape `&`** ("Out for Tuesday &amp; Wednesday"). Match on the timestamp or unescape before comparing when looking up an earlier post (for example to `chat.update` it).
+11. **Don't turn the summary into a shorter detailed post.** One casual line per workstream, no mechanism, no invented opinions or plans; it is a skeleton I finish.
+12. **Slack search results HTML-escape `&`** ("Out for Tuesday &amp; Wednesday"). Match on the timestamp or unescape before comparing when looking up an earlier post (for example to `chat.update` it).

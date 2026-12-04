@@ -76,6 +76,44 @@ class MessageTests(unittest.TestCase):
         self.assertIn("warning: bullet has no link", result.stderr)
         self.assertNotIn("Split the customer asks", result.stderr)
 
+    def test_summary_skips_link_warnings_and_today_does_not_count(self):
+        bullets = "".join(f"- Workstream {i}\n" for i in range(5))
+        with tempfile.TemporaryDirectory() as directory:
+            outline = Path(directory) / "short.md"
+            outline.write_text(f"Out for yesterday:\n{bullets}\n## Today\n- …\n")
+            result = subprocess.run(
+                [sys.executable, "-B", str(SCRIPTS / "build_message.py"), outline, "U_TEST", "--summary"],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertNotIn("thread_ts", json.loads(result.stdout))
+
+    def test_summary_rejects_sub_bullets_and_too_many_bullets(self):
+        bullets = "".join(f"- Workstream {i}\n" for i in range(6))
+        with tempfile.TemporaryDirectory() as directory:
+            outline = Path(directory) / "short.md"
+            outline.write_text(f"Out for yesterday:\n{bullets}  - detail\n")
+            result = subprocess.run(
+                [sys.executable, "-B", str(SCRIPTS / "build_message.py"), outline, "U_TEST", "--summary"],
+                capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no sub-bullets", result.stderr)
+        self.assertIn("6 bullets", result.stderr)
+
+    def test_thread_ts_makes_the_post_a_reply(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outline = Path(directory) / "outline.md"
+            outline.write_text("Out for today:\n- Fixed keyboard handling [PR](https://x/pull/1)\n")
+            payload = json.loads(run_script("build_message.py", outline, "D123", "--thread-ts", "1795769291.604889"))
+            bad = subprocess.run(
+                [sys.executable, "-B", str(SCRIPTS / "build_message.py"), outline, "D123", "--thread-ts"],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(payload["thread_ts"], "1795769291.604889")
+        self.assertNotEqual(bad.returncode, 0)
+
 
 class SessionTests(unittest.TestCase):
     def test_digest_keeps_refs_beyond_truncation_and_filters_local_day(self):

@@ -4,6 +4,8 @@
 Usage:
     build_message.py OUTLINE.md CHANNEL_ID > payload.json
     build_message.py OUTLINE.md CHANNEL_ID --preview      # print the rendered text instead
+    build_message.py SHORT.md CHANNEL_ID --summary        # the short parent post (see below)
+    build_message.py OUTLINE.md CHANNEL_ID --thread-ts TS # post as a reply in the thread of TS
 
 Outline format (Markdown subset):
 
@@ -26,6 +28,10 @@ Link checks (stderr):
 - A top-level bullet in a `Discussions` section without a `[Thread](https://<team>.slack.com/archives/...)`
   link is an error: the post is not built.
 - Any other top-level bullet with no link at all prints a warning: look for its related thread.
+
+--summary (the short, handwritten-style parent post):
+- No link checks: a summary bullet usually has no link.
+- Sub-bullets are an error, and so are more than SUMMARY_MAX_BULLETS bullets outside a `## Today` section.
 """
 import json
 import re
@@ -63,6 +69,8 @@ def plain(text):
     return {"type": "text", "text": text}
 
 
+SUMMARY_MAX_BULLETS = 5
+
 SLACK_THREAD = re.compile(r"\[Thread\]\(https://[\w-]+\.slack\.com/archives/")
 
 
@@ -75,7 +83,7 @@ def check_links(section_name, text):
     return None, None
 
 
-def build(outline):
+def build(outline, summary=False):
     lines = [l.rstrip() for l in outline.splitlines()]
     lines = [l for l in lines if l.strip()]
     header, body = lines[0].strip(), lines[1:]
@@ -85,6 +93,7 @@ def build(outline):
     current = None                            # current rich_text_list (indent 0 or 1)
     section_name = None
     errors = []
+    summary_bullets = 0
 
     def flush_header():
         nonlocal pending_header
@@ -112,7 +121,12 @@ def build(outline):
         elif raw.lstrip().startswith("- "):
             indent = 1 if raw.startswith("  ") else 0
             text = raw.lstrip()[2:].strip()
-            if indent == 0:
+            if summary:
+                if indent:
+                    errors.append(f"summary posts have no sub-bullets: {text!r}")
+                elif (section_name or "").lower() != "today":
+                    summary_bullets += 1
+            elif indent == 0:
                 level, message = check_links(section_name, text)
                 if level == "error":
                     errors.append(message)
@@ -122,6 +136,8 @@ def build(outline):
         else:
             raise SystemExit(f"unrecognised line: {raw!r}")
     flush_header()
+    if summary_bullets > SUMMARY_MAX_BULLETS:
+        errors.append(f"summary has {summary_bullets} bullets; keep it to {SUMMARY_MAX_BULLETS}, one per workstream")
     if errors:
         raise SystemExit("\n".join(f"error: {e}" for e in errors))
     return elements, header
@@ -148,7 +164,7 @@ def main():
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     outline = open(sys.argv[1]).read()
-    elements, _ = build(outline)
+    elements, _ = build(outline, summary="--summary" in sys.argv)
     if "--preview" in sys.argv:
         print(preview(elements))
         return
@@ -157,6 +173,11 @@ def main():
         "text": preview(elements, include_urls=True).rstrip(),
         "blocks": [{"type": "rich_text", "elements": elements}],
     }
+    if "--thread-ts" in sys.argv:
+        index = sys.argv.index("--thread-ts") + 1
+        if index >= len(sys.argv) or not re.fullmatch(r"\d+\.\d+", sys.argv[index]):
+            raise SystemExit("--thread-ts needs the parent message's ts, e.g. 1795769291.604889")
+        payload["thread_ts"] = sys.argv[index]
     json.dump(payload, sys.stdout, ensure_ascii=False, indent=1)
 
 
