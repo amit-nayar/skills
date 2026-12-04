@@ -28,9 +28,12 @@ Where are we right now?
 - Any failing tests or known issues
 
 ### 4. NEXT STEPS
-What remains to be done to complete the objective?
-- Ordered list of remaining tasks
-- Any blockers or dependencies
+What remains to be done to complete the objective? Write a numbered procedure:
+- One action per step, as a command: "Run X", "Edit Y".
+- Put a condition at the start of its step: "If the build fails, check Z."
+- Keep steps under about 20 words, not counting code and identifiers.
+- Give the exact command, path or identifier.
+- Mark optional steps as optional, and list blockers or dependencies in the step they block.
 
 ### 5. KEY CONTEXT
 Important information the next session needs to know:
@@ -50,3 +53,7 @@ Write a ready-to-paste prompt that can be used to start a new session. It should
 4. Tell the user the file path after writing
 
 Make it concise but complete. The goal is to lose zero important context while staying efficient with tokens.
+
+Follow the sentence rules in the Technical writing section of the global instructions. The next session reads this cold, so also:
+- Use the same name for a file, branch, test or component every time it appears.
+- State what was verified and what is only inferred, and keep any uncertainty as it was.
