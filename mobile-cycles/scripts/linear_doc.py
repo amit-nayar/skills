@@ -5,10 +5,12 @@ Usage:
   linear_doc.py check YYYY-MM-DD               exit 0 if there is no section for that date, 3 if there is
   linear_doc.py insert SECTION.md [--dry-run]  add the section at the top, then archive old sections
 
-The document is a header (Meeting details), a `---` line, then one collapsible section per meeting,
-newest first: `+++ ## YYYY-MM-DD ...`, the section, and a closing `+++`. Linear can't nest collapsible
-sections, so a section must not contain another `+++` block. Linear's API only replaces a document's whole content, so `insert` reads it,
-adds the section after the first `---` and writes it back. The document keeps its URL.
+The document is a header (everything before the first dated section, in any form), then one
+collapsible section per meeting, newest first: `+++ ## YYYY-MM-DD ...`, the section, and a closing
+`+++`. Linear can't nest collapsible sections, so a section must not contain another `+++` block.
+
+Linear's API only replaces a document's whole content, so `insert` reads it, adds the section above
+the newest one and writes it back. The document keeps its URL.
 
 Sections past the newest KEEP_WEEKS move to an "Archive YYYY Qn" sub-document, newest first,
 because Linear caps a document at 250,000 characters.
@@ -31,7 +33,6 @@ CONFIG = json.loads((Path(__file__).resolve().parent.parent / "config.json").rea
 DOC_ID = CONFIG["linear_agenda"]["document_id"]
 KEEP_WEEKS = 8
 MAX_CHARS = 250_000  # Linear rejects longer document content
-SEPARATOR = "\n---\n"
 SECTION_RE = re.compile(r"^(?:\+\+\+ )?## (\d{4}-\d{2}-\d{2})\b", re.M)
 FENCE = "+++"
 # A Markdown rewrite turns a person mention into plain "@handle" text. A profile URL turns it back.
@@ -68,15 +69,12 @@ def gql(query: str, **variables: object) -> dict:
 
 
 def split(content: str) -> Tuple[str, List[Tuple[str, str]]]:
-    """Split content into the header (through the first `---`) and (date, text) sections."""
-    if SEPARATOR not in content:
-        fail("the document has no `---` line after its header")
-    cut = content.index(SEPARATOR) + len(SEPARATOR)
-    header, body = content[:cut], content[cut:]
-    starts = [m.start() for m in SECTION_RE.finditer(body)]
-    if body.strip() and (not starts or body[: starts[0]].strip()):
-        fail("text between `---` and the first dated section; fix the document by hand")
-    bounds = starts + [len(body)]
+    """Split content into the header (everything before the first dated section) and (date, text) sections."""
+    starts = [m.start() for m in SECTION_RE.finditer(content)]
+    if not starts:
+        return content.rstrip("\n") + "\n", []
+    header, body = content[: starts[0]].rstrip("\n") + "\n", content[starts[0] :]
+    bounds = [s - starts[0] for s in starts] + [len(body)]
     sections = [
         (SECTION_RE.match(body, s).group(1), body[s:e].strip("\n") + "\n")
         for s, e in zip(bounds, bounds[1:])
@@ -124,7 +122,7 @@ def merge_archive(existing: str, moved: List[Tuple[str, str]], title: str) -> st
     if existing.strip():
         header, sections = split(existing)
     else:
-        header, sections = f"Sections of the Mobile Cycles Agenda moved here after {KEEP_WEEKS} weeks.\n{SEPARATOR}", []
+        header, sections = f"Sections of the Mobile Cycles Agenda moved here after {KEEP_WEEKS} weeks.\n", []
     have = {date for date, _ in sections}
     sections += [s for s in moved if s[0] not in have]
     sections.sort(key=lambda s: s[0], reverse=True)

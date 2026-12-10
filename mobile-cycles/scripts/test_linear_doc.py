@@ -33,9 +33,16 @@ def test_split_keeps_subheadings_inside_a_section():
     assert sections == [("2026-12-07", text)]
 
 
-def test_split_rejects_loose_text_after_separator():
-    with pytest.raises(SystemExit):
-        ld.split(HEADER + "\nstray note\n\n" + section("2026-12-07"))
+def test_split_accepts_a_folded_header():
+    header = "+++ ### Meeting details\n\n* Owner: Amit\n\n---\n\n+++\n"
+    content = ld.join(header, [("2026-12-07", folded("2026-12-07"))])
+    assert ld.split(content) == (header, [("2026-12-07", folded("2026-12-07"))])
+    new, _ = ld.add_section(content, section("2026-12-14"))
+    assert new == header + "\n" + folded("2026-12-14") + "\n" + folded("2026-12-07")
+
+
+def test_split_of_a_document_without_sections():
+    assert ld.split(HEADER) == (HEADER, [])
 
 
 def test_add_section_goes_on_top_and_keeps_old_text_exactly():
