@@ -11,8 +11,12 @@ def section(date: str, body: str = "* x") -> str:
     return f"## {date} · W1 → W2\n\n{body}\n"
 
 
+def folded(date: str, body: str = "* x") -> str:
+    return f"+++ ## {date} · W1 → W2\n\n{body}\n\n+++\n"
+
+
 def doc(*dates: str) -> str:
-    return ld.join(HEADER, [(d, section(d)) for d in dates])
+    return ld.join(HEADER, [(d, folded(d)) for d in dates])
 
 
 def test_split_round_trips():
@@ -37,7 +41,7 @@ def test_split_rejects_loose_text_after_separator():
 def test_add_section_goes_on_top_and_keeps_old_text_exactly():
     content = doc("2026-12-07", "2026-11-30")
     new, archive = ld.add_section(content, section("2026-12-14"))
-    assert new == HEADER + "\n" + section("2026-12-14") + content[len(HEADER):]
+    assert new == HEADER + "\n" + folded("2026-12-14") + content[len(HEADER):]
     assert archive == {}
 
 
@@ -71,3 +75,18 @@ def test_restore_mentions_only_touches_known_handles():
     out = ld.restore_mentions(text, {"akshay.sharma"})
     assert out == ("* https://linear.app/nutrient/profiles/akshay.sharma ping, mail amit@nutrient.io, @nobody, "
                    "see https://linear.app/nutrient/profiles/akshay.sharma.")
+
+
+def test_split_reads_unfolded_sections_too():
+    _, sections = ld.split(HEADER + "\n" + folded("2026-12-07") + "\n" + section("2026-11-30"))
+    assert [d for d, _ in sections] == ["2026-12-07", "2026-11-30"]
+
+
+def test_section_with_its_own_collapsible_is_rejected():
+    with pytest.raises(SystemExit):
+        ld.add_section(doc("2026-12-07"), section("2026-12-14", "+++ Triage\n\n* a\n\n+++"))
+
+
+def test_already_folded_input_is_rejected():
+    with pytest.raises(SystemExit):
+        ld.add_section(doc("2026-12-07"), folded("2026-12-14"))

@@ -5,8 +5,9 @@ Usage:
   linear_doc.py check YYYY-MM-DD               exit 0 if there is no section for that date, 3 if there is
   linear_doc.py insert SECTION.md [--dry-run]  add the section at the top, then archive old sections
 
-The document is a header (Meeting details), a `---` line, then one `## YYYY-MM-DD ...` section per
-meeting, newest first. Linear's API only replaces a document's whole content, so `insert` reads it,
+The document is a header (Meeting details), a `---` line, then one collapsible section per meeting,
+newest first: `+++ ## YYYY-MM-DD ...`, the section, and a closing `+++`. Linear can't nest collapsible
+sections, so a section must not contain another `+++` block. Linear's API only replaces a document's whole content, so `insert` reads it,
 adds the section after the first `---` and writes it back. The document keeps its URL.
 
 Sections past the newest KEEP_WEEKS move to an "Archive YYYY Qn" sub-document, newest first,
@@ -31,7 +32,8 @@ DOC_ID = CONFIG["linear_agenda"]["document_id"]
 KEEP_WEEKS = 8
 MAX_CHARS = 250_000  # Linear rejects longer document content
 SEPARATOR = "\n---\n"
-SECTION_RE = re.compile(r"^## (\d{4}-\d{2}-\d{2})\b", re.M)
+SECTION_RE = re.compile(r"^(?:\+\+\+ )?## (\d{4}-\d{2}-\d{2})\b", re.M)
+FENCE = "+++"
 # A Markdown rewrite turns a person mention into plain "@handle" text. A profile URL turns it back.
 MENTION_RE = re.compile(r"(?<![\w@./])@([a-z0-9][a-z0-9._-]*[a-z0-9])", re.I)
 
@@ -93,15 +95,23 @@ def quarter(date: str) -> str:
     return f"Archive {year} Q{(month - 1) // 3 + 1}"
 
 
+def collapsible(section: str) -> str:
+    """Wrap a `## YYYY-MM-DD` section in a collapsible block."""
+    body = section.strip("\n")
+    if any(line.startswith(FENCE) for line in body.splitlines()):
+        fail("the section contains a `+++` block; Linear can't nest collapsible sections")
+    return f"{FENCE} {body}\n\n{FENCE}\n"
+
+
 def add_section(content: str, section: str) -> Tuple[str, Dict[str, List[Tuple[str, str]]]]:
-    """Insert `section` at the top and return the new content plus sections to archive by title."""
+    """Insert `section` at the top, collapsible, and return the new content plus sections to archive by title."""
     m = SECTION_RE.match(section)
-    if not m:
+    if not m or section.startswith(FENCE):
         fail("the section must start with `## YYYY-MM-DD`")
     header, sections = split(content)
     if any(date == m.group(1) for date, _ in sections):
         fail(f"the document already has a section for {m.group(1)}")
-    sections = [(m.group(1), section.strip("\n") + "\n")] + sections
+    sections = [(m.group(1), collapsible(section))] + sections
     sections.sort(key=lambda s: s[0], reverse=True)
     archive: Dict[str, List[Tuple[str, str]]] = {}
     for date, text in sections[KEEP_WEEKS:]:
