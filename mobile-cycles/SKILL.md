@@ -86,8 +86,10 @@ Write the section to `$SCRATCH/section.md`, then:
 python3 ~/dev/me/skills/mobile-cycles/scripts/linear_doc.py insert "$SCRATCH/section.md"
 ```
 
-The script wraps it in a collapsible section (`+++ ## <date> …` to `+++`) and puts it at the top,
-below Meeting details. It writes the document back without
+The script puts it at the top, below Meeting details, as a plain section so everyone sees it
+open, and folds last week's into a collapsible section (`+++ ## <date> …` to `+++`). Linear keeps a
+fold's open state per viewer, so this is the only way to open the current week for everyone. It
+writes the document back without
 touching other sections, so the team's edits there stay. It moves sections older than eight weeks
 into an "Archive YYYY Qn" sub-document, because Linear caps a document at 250,000 characters, and it
 keeps @mentions working. If it fails, nothing in the document has changed except, possibly, an
@@ -129,7 +131,7 @@ link replaces any title or status text:
 ```
 
 The heading's date is the meeting date, and it must start the heading: the script finds sections
-by it. Write the section without `+++` lines: the script adds the fold, and Linear can't nest one
+by it. Write the section without `+++` lines: the script folds it next week, and Linear can't nest one
 collapsible section inside another.
 
 Rules:

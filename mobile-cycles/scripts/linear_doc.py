@@ -6,8 +6,9 @@ Usage:
   linear_doc.py insert SECTION.md [--dry-run]  add the section at the top, then archive old sections
 
 The document is a header (everything before the first dated section, in any form), then one
-collapsible section per meeting, newest first: `+++ ## YYYY-MM-DD ...`, the section, and a closing
-`+++`. Linear can't nest collapsible sections, so a section must not contain another `+++` block.
+section per meeting, newest first. The newest is a plain `## YYYY-MM-DD ...` section, so everyone
+sees it open. Older ones are collapsible (`+++ ## YYYY-MM-DD ...` to `+++`): `insert` folds them.
+Linear can't nest collapsible sections, so a section must not contain a `+++` block.
 
 Linear's API only replaces a document's whole content, so `insert` reads it, adds the section above
 the newest one and writes it back. The document keeps its URL.
@@ -93,24 +94,36 @@ def quarter(date: str) -> str:
     return f"Archive {year} Q{(month - 1) // 3 + 1}"
 
 
-def collapsible(section: str) -> str:
-    """Wrap a `## YYYY-MM-DD` section in a collapsible block."""
+def has_fence(text: str) -> bool:
+    """Return whether text contains a `+++` line, i.e. a collapsible block of its own."""
+    return any(line.startswith(FENCE) for line in text.splitlines())
+
+
+def fold(section: str) -> str:
+    """Return a section as a collapsible block. Leave it as is if it is folded or holds its own block."""
     body = section.strip("\n")
-    if any(line.startswith(FENCE) for line in body.splitlines()):
-        fail("the section contains a `+++` block; Linear can't nest collapsible sections")
+    if body.startswith(FENCE) or has_fence(body):  # Linear can't nest collapsible sections
+        return body + "\n"
     return f"{FENCE} {body}\n\n{FENCE}\n"
 
 
 def add_section(content: str, section: str) -> Tuple[str, Dict[str, List[Tuple[str, str]]]]:
-    """Insert `section` at the top, collapsible, and return the new content plus sections to archive by title."""
+    """Insert `section` at the top and return the new content plus sections to archive by title.
+
+    The new section stays open and every older one is folded. Linear keeps a fold's open or closed
+    state per viewer, so a plain section is the only way to show the current week to everyone.
+    """
     m = SECTION_RE.match(section)
     if not m or section.startswith(FENCE):
         fail("the section must start with `## YYYY-MM-DD`")
+    if has_fence(section):
+        fail("the section contains a `+++` block; it would block folding it next week")
     header, sections = split(content)
     if any(date == m.group(1) for date, _ in sections):
         fail(f"the document already has a section for {m.group(1)}")
-    sections = [(m.group(1), collapsible(section))] + sections
-    sections.sort(key=lambda s: s[0], reverse=True)
+    if sections and sections[0][0] > m.group(1):
+        fail(f"the document already has a newer section ({sections[0][0]})")
+    sections = [(m.group(1), section.strip("\n") + "\n")] + [(d, fold(t)) for d, t in sections]
     archive: Dict[str, List[Tuple[str, str]]] = {}
     for date, text in sections[KEEP_WEEKS:]:
         archive.setdefault(quarter(date), []).append((date, text))

@@ -38,7 +38,7 @@ def test_split_accepts_a_folded_header():
     content = ld.join(header, [("2026-12-07", folded("2026-12-07"))])
     assert ld.split(content) == (header, [("2026-12-07", folded("2026-12-07"))])
     new, _ = ld.add_section(content, section("2026-12-14"))
-    assert new == header + "\n" + folded("2026-12-14") + "\n" + folded("2026-12-07")
+    assert new == header + "\n" + section("2026-12-14") + "\n" + folded("2026-12-07")
 
 
 def test_split_of_a_document_without_sections():
@@ -48,7 +48,7 @@ def test_split_of_a_document_without_sections():
 def test_add_section_goes_on_top_and_keeps_old_text_exactly():
     content = doc("2026-12-07", "2026-11-30")
     new, archive = ld.add_section(content, section("2026-12-14"))
-    assert new == HEADER + "\n" + folded("2026-12-14") + content[len(HEADER):]
+    assert new == HEADER + "\n" + section("2026-12-14") + content[len(HEADER):]
     assert archive == {}
 
 
@@ -92,6 +92,25 @@ def test_split_reads_unfolded_sections_too():
 def test_section_with_its_own_collapsible_is_rejected():
     with pytest.raises(SystemExit):
         ld.add_section(doc("2026-12-07"), section("2026-12-14", "+++ Triage\n\n* a\n\n+++"))
+
+
+def test_new_week_stays_open_and_last_week_is_folded():
+    content = ld.join(HEADER, [("2026-12-07", section("2026-12-07")), ("2026-11-30", folded("2026-11-30"))])
+    new, _ = ld.add_section(content, section("2026-12-14"))
+    assert new == ld.join(HEADER, [("2026-12-14", section("2026-12-14")),
+                                   ("2026-12-07", folded("2026-12-07")),
+                                   ("2026-11-30", folded("2026-11-30"))])
+
+
+def test_old_week_with_its_own_collapsible_is_left_open():
+    old = section("2026-11-30", "+++ Triage\n\n* a\n\n+++")
+    new, _ = ld.add_section(ld.join(HEADER, [("2026-11-30", old)]), section("2026-12-07"))
+    assert new == ld.join(HEADER, [("2026-12-07", section("2026-12-07")), ("2026-11-30", old)])
+
+
+def test_older_week_than_the_newest_is_rejected():
+    with pytest.raises(SystemExit):
+        ld.add_section(doc("2026-12-07"), section("2026-11-30"))
 
 
 def test_already_folded_input_is_rejected():
