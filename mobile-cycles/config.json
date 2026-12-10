@@ -52,6 +52,23 @@
       "email": "julius@nutrient.io"
     }
   ],
+  "helpers": [
+    {
+      "name": "Ignacio Santana",
+      "short": "Ignacio",
+      "email": "ignacio.santana@nutrient.io"
+    },
+    {
+      "name": "Douglas Hill",
+      "short": "Douglas",
+      "email": "douglas@nutrient.io"
+    },
+    {
+      "name": "Abdullahi Gbadamosi",
+      "short": "Abdullahi",
+      "email": "abdullahi.gbadamosi@nutrient.io"
+    }
+  ],
   "linear_agenda": {
     "workspace": "nutrient",
     "document_id": "f05a8e0c-e378-431f-a8ed-e82e78e32140",

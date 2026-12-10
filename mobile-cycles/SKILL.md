@@ -28,7 +28,7 @@ Two outputs, with different audiences:
 | New dated section at the top of the Linear document | Whole team, who edit it | Facts from Linear only |
 | Slack DM to me | Me only | Document link plus my discussion points (judgement calls) |
 
-Config (members, teams, the document and view links) lives in `config.json` next to this file. Edit it there, not here.
+Config (members, helpers, teams, the document and view links) lives in `config.json` next to this file. Edit it there, not here.
 
 **Do not end the turn until both outputs are done or have failed visibly.** No background agents:
 a routine that ends with one still running is killed and reports success with nothing posted.
@@ -137,8 +137,9 @@ collapsible section inside another.
 Rules:
 - People: the `members` in `config.json` are the core team and **always** get a bullet, in that
   order, using `short` names. A core member with nothing in any state gets "No issues in Linear
-  this cycle". After them, add anyone else who has issues in `currentCycleIssues` or
-  `nextCycleIssues` (usually support or someone helping out), by first name, in the same format.
+  this cycle". After them come `helpers` in `config.json` (people outside the team who often help),
+  in that order with `short` names, **only** if they have issues in `currentCycleIssues` or
+  `nextCycleIssues`. Then anyone else with issues there, by first name, in the same format.
 - **High level, not a ticket list.** Linear has the details, so the document must not duplicate them.
   Each of Done / In progress / Todo is one line of task groups (for example "iLovePDF fixes
   (Reader View, content editing)", "remaining dialogs to adaptive sheets"), roughly 2-5 groups,
@@ -199,7 +200,7 @@ curl -s https://slack.com/api/chat.postMessage --header "Authorization: Bearer $
 ```
 
 **Open questions** are things only I can decide about the report or the meeting, for example: people
-with issues in the mobile cycles who aren't in `config.json`, data that looks wrong or contradictory,
+with issues in the mobile cycles who are in neither `members` nor `helpers`, data that looks wrong or contradictory,
 `gh` or Linear lookups that failed, or a section I should check before the meeting. Omit the
 heading when there are none.
 
