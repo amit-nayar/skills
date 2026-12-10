@@ -52,6 +52,14 @@
       "email": "julius@nutrient.io"
     }
   ],
-  "notion_agenda_page": "https://app.notion.com/p/428e1255d6bc810a908eeed9edaf1075",
-  "notion_parent_page": "https://app.notion.com/p/32fe1255d6bc80fa8ec7fee65e0afceb"
+  "linear_agenda": {
+    "workspace": "nutrient",
+    "document_id": "f05a8e0c-e378-431f-a8ed-e82e78e32140",
+    "url": "https://linear.app/nutrient/document/mobile-cycles-agenda-6a357999a721",
+    "views": {
+      "customer_prioritisation": "https://linear.app/nutrient/view/mobile-cycles-customer-prioritisation-7a637ed8f748",
+      "unowned_high_priority_customer_issues": "https://linear.app/nutrient/view/mobile-cycles-unowned-high-priority-customer-issues-314ba355938d",
+      "triage": "https://linear.app/nutrient/view/mobile-cycles-triage-cb6f0d629e95"
+    }
+  }
 }

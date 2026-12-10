@@ -1,16 +1,17 @@
 ---
 name: mobile-cycles
-description: Prepare the Monday mobile cycles meeting. Adds a dated section to the shared Mobile Cycles Agenda page in Notion (each person's done and next work from the Linear weekly cycles, customer-prioritised issues, unowned high-priority customer issues, the triage queue), then DMs me the page link plus private discussion points. Runs Fridays 17:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
+description: Prepare the Monday mobile cycles meeting. Adds a dated section to the top of the Mobile Cycles Agenda, a Linear document (each person's done and next work from the weekly cycles, plus links to the customer and triage views), then DMs me the link plus private discussion points. Runs Fridays 17:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
 user-invocable: true
-argument-hint: "[--dry-run] [--force]"
-allowed-tools: Bash, Read, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-update-page
+argument-hint: "[--dry-run]"
+allowed-tools: Bash, Read, Write
 ---
 
 # Mobile cycles meeting prep
 
 The weekly mobile cycles meeting is **Mondays 11:00 Europe time**. The scheduled run is **Friday
-17:00**, so the agenda is on the page for anyone to read and add to before Monday. The Monday
-"Mobile team plan" Slack message links to the page.
+17:00**, so the agenda is in the document for anyone to read and add to before Monday. The Monday
+"Mobile team plan" Slack message links to the document. Its URL never changes, so keep it that way:
+never recreate or rename the document.
 
 The Linear cycles for Android, iOS and Hybrids are weekly, Monday to Monday, and close at 23:00 UTC
 on Monday. A Friday (or Monday-morning) run sees the ending cycle as *current*: that is the retro,
@@ -24,18 +25,20 @@ Two outputs, with different audiences:
 
 | Output | Audience | Content |
 | --- | --- | --- |
-| New dated section at the top of the Notion page | Whole team, who edit it | Facts from Linear only |
-| Slack DM to me | Me only | Page link plus my discussion points (judgement calls) |
+| New dated section at the top of the Linear document | Whole team, who edit it | Facts from Linear only |
+| Slack DM to me | Me only | Document link plus my discussion points (judgement calls) |
 
-Config (members, teams, page URL) lives in `config.json` next to this file. Edit it there, not here.
+Config (members, teams, the document and view links) lives in `config.json` next to this file. Edit it there, not here.
 
 **Do not end the turn until both outputs are done or have failed visibly.** No background agents:
 a routine that ends with one still running is killed and reports success with nothing posted.
 
 ## Arguments
 
-- `--dry-run`: gather and print the Notion section and the DM, but write nothing.
-- `--force`: add the section even if the page already has one for the meeting date. Manual runs only.
+- `--dry-run`: gather and print the section and the DM, run `linear_doc.py insert --dry-run`, but
+  write and post nothing.
+
+To redo a week's section, delete it in Linear first, then run again.
 
 ## Steps
 
@@ -61,82 +64,97 @@ The JSON holds:
 - `unownedHighPriorityCustomerIssues`: High or Urgent `Customer Issue` with no assignee or no cycle.
 - `triage`: everything in Triage on Mobile teams.
 
-### 2. Check the page for the meeting date's section
+### 2. Check the document for the meeting date's section
 
-Fetch the page in `config.json` (`notion_agenda_page`). If it already has a `## <date start="<meeting date>" />`
-heading, stop without writing or DMing anything and say so in the output (unless `--force`). A
-weekend or Monday wake catch-up after Friday's run lands here, so it must stay silent. This makes
-the Friday run, a catch-up and a manual run safe to overlap.
+The document is `linear_agenda` in `config.json`. `scripts/linear_doc.py` reads and writes it with
+`LINEAR_API_KEY`. Don't use a Linear or Notion connector: connectors don't load in headless runs.
 
-### 3. Write the Notion section (facts only)
+```bash
+python3 ~/dev/me/skills/mobile-cycles/scripts/linear_doc.py check <meeting date>
+```
 
-Insert it right **after the first `---` divider** (below Meeting details, above last week's
-section), with `notion-update-page` `insert_content` and an `after_content` anchor of `---`. Never edit or
-remove existing content: the team writes in older sections.
+Exit 3 means the document already has a `## <meeting date>` section: stop without writing or
+DMing anything and say so in the output. A weekend or Monday wake catch-up after Friday's run lands
+here, so it must stay silent. Any other non-zero exit is a failure: carry on, skip the write and
+report it in the DM (step 5).
 
-Match the existing sections exactly. Use the most recent dated section on the page as the template:
+### 3. Write the section (facts only)
+
+Write the section to `$SCRATCH/section.md`, then:
+
+```bash
+python3 ~/dev/me/skills/mobile-cycles/scripts/linear_doc.py insert "$SCRATCH/section.md"
+```
+
+The script puts it at the top, below Meeting details, and writes the document back without
+touching other sections, so the team's edits there stay. It moves sections older than eight weeks
+into an "Archive YYYY Qn" sub-document, because Linear caps a document at 250,000 characters, and it
+keeps @mentions working. If it fails, nothing in the document has changed except, possibly, an
+archive that now also holds old sections; report the error.
+
+Use exactly this shape. Linear renders an issue link as a chip with its title and status, so a key
+link replaces any title or status text:
 
 ```
-## <date start="YYYY-MM-DD" />
+## YYYY-MM-DD · W<current> → W<next>
 
 ### Agenda items
 
-- 
+* 
 
-### Cycle W<current> → W<next>
+### Team
 
 <one line on cycle state, e.g. whether the next cycle is planned yet>
 
-- **<short name>**
-  - Done: [<task group>](<project or issue url>), ...
-  - In progress: [<task group>](<url>) (in review), ...
-  - Todo: [<task group>](<url>), ... or none
+* **<short name>**
+  * Done: [<task group>](<project or issue url>), ...
+  * In progress: [<task group>](<url>) (in review), ...
+  * Todo: [<task group>](<url>), ... or none
 ...
 
-### Customer prioritisation (CS / SUP / SALES labels)
+### Customer issues
 
-- <n> open (<labels>): [KEY](url) <two or three words> (<owner>), ... <one shared status if it fits, e.g. "all with PRs up">
-- <n> closed in the last 30 days
+* [Customer prioritisation](<views.customer_prioritisation>): <n> open, [KEY](url) (<owner>, <status in a few words>), ... <n> closed in the last 30 days.
+* [High priority, no owner or cycle](<views.unowned_high_priority_customer_issues>): [KEY](url) (<owner/state>), ...
 
-### High-priority customer issues without an owner or cycle
+### Triage
 
-- [KEY](url) <two or three words>, ... (<owner/state>)
-
-<toggle heading="h3">
-Triage queue (<n>)
-
-- Android: [KEY](url) <short title> · ...
-- iOS: ...
-- Mobile: ...
-</toggle>
+* [Triage queue](<views.triage>): <n> issues
+* Crashes, data loss or security: [KEY](url), ... (or "none")
 
 ### Notes
 
-- 
+* 
 ```
+
+The heading's date is the meeting date, and it must start the heading: the script finds sections
+by it.
 
 Rules:
 - People: the `members` in `config.json` are the core team and **always** get a bullet, in that
   order, using `short` names. A core member with nothing in any state gets "No issues in Linear
   this cycle". After them, add anyone else who has issues in `currentCycleIssues` or
   `nextCycleIssues` (usually support or someone helping out), by first name, in the same format.
-- **High level, not a ticket list.** Linear has the details, so the page must not duplicate them.
+- **High level, not a ticket list.** Linear has the details, so the document must not duplicate them.
   Each of Done / In progress / Todo is one line of task groups (for example "iLovePDF fixes
   (Reader View, content editing)", "remaining dialogs to adaptive sheets"), roughly 2-5 groups,
   with **no visible issue keys**. Make each task group's words an inline link instead: to its
   Linear project when the group is (part of) one project, otherwise to its main issue; split a
   group like "crash and memory fixes" so each word links its own issue. Every group gets a link,
-  so readers can click through without the page listing tickets. Map Linear state types: completed → Done,
+  so readers can click through without the document listing tickets. Map Linear state types: completed → Done,
   started → In progress (In Review included), unstarted/backlog → Todo.
 - No counts of how much someone did, no adjectives about pace or load.
-- Customer prioritisation and unowned issues stay short too: link the issue keys there (they are
-  the point of those sections) but one line each, no PR links, no titles beyond a few words.
-- The triage toggle keeps its full linked list: it is collapsed, so detail there costs nothing.
+- Customer issues and triage link the saved views in `config.json` instead of repeating their
+  lists: the views stay current, a pasted list is stale by Monday. Name an issue only where it
+  needs a word of context the chip doesn't show (owner, blocked, PRs merged). In triage, name only
+  the issues that look like a crash, data loss or security problem, or carry a customer label.
 - A member with nothing in the mobile cycles still gets a line from `outsideCycleWork`, with their
   team in brackets (for example "**Nishant** (Data Extraction / Server)").
 - An issue that already has an open PR is **status only** (for example "PRs up"). Don't turn it into an action or agenda item unless it is critical: a customer
   blocked, data loss, security, or a hard external deadline.
 - Empty subsections stay with a single "None" bullet, so the shape stays the same every week.
+- Bullets are `*`, nested by two spaces: Linear stores them that way, so the section reads back
+  the way it was written.
 
 ### 4. Discussion points for the DM (my judgement)
 
@@ -161,7 +179,7 @@ cat > "$SCRATCH/outline.md" <<'OUTLINE'
 Mobile cycles prep
 
 ## Summary
-- [Agenda page](<page url>)
+- [Agenda](<linear_agenda.url>)
 - <2-4 bullets: what closed, what rolls over, state of customer-prioritised work and triage>
 
 ## To raise
@@ -184,11 +202,11 @@ heading when there are none.
 The first line is the message header: the builder prints it as plain bold text, so a link there shows
 up as raw `[text](url)`. Links only work in bullets.
 
-Check `"ok": true`. If the Notion write failed (for example the connector is unauthorized in a
-headless run), the DM says so on its first line and carries the full section text, so I can paste
-it. Never report success when the page was not updated.
+Check `"ok": true`. If the check or the write failed, the DM says so on its first line, quotes the
+script's error and carries the full section text, so I can paste it. Never report success when the
+document was not updated.
 
 ## Reporting
 
-End with: the transport used, the page URL, whether the section was added, the DM `--preview` text,
+End with: the transport used, the document URL, whether the section was added, the DM `--preview` text,
 and any errors.
