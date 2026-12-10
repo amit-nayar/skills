@@ -1,6 +1,6 @@
 ---
 name: mobile-cycles
-description: Prepare the Monday mobile cycles meeting. Adds a dated section to the top of the Mobile Cycles Agenda, a Linear document (each person's done and next work from the weekly cycles, plus links to the customer and triage views), then DMs me the link plus private discussion points. Runs Fridays 17:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
+description: Prepare the Monday mobile cycles meeting. Adds a dated section to the top of the Mobile Cycles Agenda, a Linear document (each person's done and next work from the weekly cycles, plus links to the customer views and each team's triage inbox), then DMs me the link plus private discussion points. Runs Fridays 17:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
 user-invocable: true
 argument-hint: "[--dry-run]"
 allowed-tools: Bash, Read, Write
@@ -122,7 +122,7 @@ link replaces any title or status text:
 
 ### Triage
 
-* [Triage queue](<views.triage>): <n> issues
+* [Mobile](https://linear.app/nutrient/team/MOB/triage) <n>, [Android](https://linear.app/nutrient/team/AND/triage) <n>, [iOS](https://linear.app/nutrient/team/IOS/triage) <n>, [Hybrids](https://linear.app/nutrient/team/HYB/triage) <n>
 * Crashes, data loss or security: [KEY](url), ... (or "none")
 
 ### Notes
@@ -149,8 +149,10 @@ Rules:
   so readers can click through without the document listing tickets. Map Linear state types: completed → Done,
   started → In progress (In Review included), unstarted/backlog → Todo.
 - No counts of how much someone did, no adjectives about pace or load.
-- Customer issues and triage link the saved views in `config.json` instead of repeating their
-  lists: the views stay current, a pasted list is stale by Monday. Name an issue only where it
+- Customer issues link the saved views in `config.json` instead of repeating their lists: the
+  views stay current, a pasted list is stale by Monday. Triage links each team's own Triage
+  inbox with its count from `triage` (grouped by `team`), not a saved view: Linear keeps each
+  inbox to its own team, and a combined custom view hides triage issues by default. Name an issue only where it
   needs a word of context the chip doesn't show (owner, blocked, PRs merged). In triage, name only
   the issues that look like a crash, data loss or security problem, or carry a customer label.
 - A member with nothing in the mobile cycles still gets a line from `outsideCycleWork`, with their
