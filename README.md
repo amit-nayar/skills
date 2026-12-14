@@ -23,3 +23,4 @@ Personal agent skills and command wrappers.
 - `review-sweep`
 - `session-report`
 - `share`
+- `tidy-repo`
