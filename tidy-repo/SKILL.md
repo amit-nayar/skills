@@ -24,17 +24,28 @@ set -a && . ~/.zprofile >/dev/null 2>&1; set +a
 ```
 
 It fetches with `--prune`, prunes worktree metadata, then prints one line per item. The
-format is in the script header. `unmerged` counts commits whose patch is not yet on the
-default branch (`git cherry`), so squash-merged and rebased work counts as merged.
+format is in the script header.
+
+- `unmerged` counts commits whose patch is not yet on the default branch (`git cherry`).
+  This catches rebased work but not a squash merge of several commits.
+- `content merged` is `yes` when every file the branch changed is identical on the default
+  branch. This catches squash merges, including work that landed through another branch.
+- The PR is the newest one from the branch, by anyone. A branch named `pr-123` or `pr123`
+  is matched to PR 123.
+- `beyond PR` counts local commits the PR head never had. These are commits added after
+  the PR merged or closed, or new work on a reused branch name.
 
 ## 2. Decide each branch
 
 Never touch the default branch or the main clone's checked-out branch.
 
+Use the first row that matches.
+
 | Facts | Action |
 |---|---|
 | PR open | Keep |
-| PR merged, or `unmerged` is 0 | Delete |
+| PR merged or closed, `beyond PR` above 0 or `unknown` | Ask, listing the commits the PR doesn't have |
+| PR merged, or `unmerged` is 0, or `content merged` is `yes` | Delete |
 | PR closed, any `on origin` value | Delete. If the remote copy is `gone` or `differs`, note the local SHA |
 | No PR, local only, every commit's subject is on another kept branch | Delete as superseded and note the SHA |
 | No PR, `on origin` is `same`, idle 14 days or more | Delete. The remote copy stays |
@@ -46,7 +57,11 @@ the branch is being reopened or continued. If it is, keep the branch.
 
 ## 3. Decide each worktree
 
-- **Dirty worktree:** leave it alone and report it. Never use `git worktree remove --force`.
+- **In use:** if `in use` lists process IDs, a session is still working there. Leave it
+  and its branch alone, and report it.
+- **Dirty worktree:** leave it alone and report it. The one exception is `deletions only`
+  `yes`: every change is a deleted tracked file, so nothing can be lost. Remove it with
+  `git worktree remove --force`. Never use `--force` otherwise.
 - **Branch is kept:** fold the worktree back into the main clone. Refs are shared, so the
   branch is already here: just `git worktree remove <path>`. If its commits aren't pushed,
   that's fine, they stay on the branch. Don't switch the main clone to that branch. Give
@@ -58,12 +73,23 @@ the branch is being reopened or continued. If it is, keep the branch.
 
 ## 4. Act
 
-Run from the main clone: `git worktree remove` for each worktree, then a single
-`git branch -D` for every branch to delete. Delete only local refs. Never push, never
-delete remote branches, never fast-forward or reset the main clone.
+Run from the main clone, in this order:
 
-Report `STRAY` entries (files left in a worktree parent folder) but don't delete them.
-Offer to move them or delete them.
+1. `git worktree remove` for each worktree.
+2. If a branch to delete has a git-spice base, run `gs branch untrack <branch> --no-prompt`
+   first. Its tracked children then move onto its base. A plain `git branch -D` would leave
+   them based on a branch that no longer exists. Don't restack them: that rewrites pushed PR
+   branches. Report each child that `gs ls -a` now marks `(needs restack)`.
+3. A single `git branch -D` for every branch to delete.
+
+Delete only local refs. Never push, never delete remote branches, never fast-forward or reset
+the main clone.
+
+Report `STRAY` entries (non-git files left in a worktree parent folder) but don't delete
+them. Offer to move them or delete them. Report `FOREIGN` entries but never offer to delete
+them: one marked `exists` belongs to another clone, so say which. One marked `missing` is an
+orphan whose metadata was pruned. Git can no longer read it, so any uncommitted work in it
+can't be checked. Report it as a plain folder for me to look at.
 
 ## 5. Report
 
@@ -73,6 +99,8 @@ Start with the counts: worktrees removed and branches deleted. Then:
 - **Deleted branches:** a table with columns branch and reason. Give the SHA for any branch
   not on origin.
 - **Kept:** branch names with their open PR numbers.
-- **Not touched:** dirty worktrees, branches you asked about and stray files.
+- **Not touched:** dirty and in-use worktrees, branches you asked about, stray files and
+  other clones' worktrees.
+- **git-spice:** stack children that moved to a new base, and whether they need a restack.
 - If the main clone is behind its upstream or has uncommitted changes, say so in one line.
   Don't fix either.
