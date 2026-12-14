@@ -73,8 +73,8 @@ SCRATCH=<the session scratchpad directory>   # all intermediate files go here
 
 **Header label** (never include a date in parentheses):
 - Target is today: `Out for today:`
-- Target is yesterday: `Out for yesterday:`
-- Any other single day: `Out for Friday:`
+- Target is yesterday: `Out for yesterday:`. Use it only when `TARGET_ISO` equals today minus one calendar day (`date -v-1d +%Y-%m-%d`). On a Monday run, Friday is not yesterday.
+- Any other single day: `Out for <DAY_NAME>:`, for example `Out for Friday:`. This includes a "last business day" run on Monday.
 - A range: `Out for Thursday & Friday:` or `Out for Monday, Tuesday & Wednesday:`
 
 The header reflects the **target** day(s), not the current day. **Never name a weekday from

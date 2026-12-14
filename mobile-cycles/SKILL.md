@@ -9,7 +9,7 @@ allowed-tools: Bash, Read, Write
 # Mobile cycles meeting prep
 
 The weekly mobile cycles meeting is **Mondays 11:00 Europe time**. The scheduled run is **Friday
-17:00**, so the agenda is in the document for anyone to read and add to before Monday. The Monday
+14:00**, so the agenda is in the document for anyone to read and add to before Monday. The Monday
 "Mobile team plan" Slack message links to the document. Its URL never changes, so keep it that way:
 never recreate or rename the document.
 
