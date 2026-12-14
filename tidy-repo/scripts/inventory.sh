@@ -59,10 +59,14 @@ while IFS='|' read -r b up sha epoch subject; do
 
   # git cherry misses squash merges of several commits. Content counts as merged when every
   # file the branch changed is identical on the default branch.
-  content=yes
-  files=()
-  while IFS= read -r f; do files+=("$f"); done < <(git diff --name-only "$(git merge-base "$default" "$b")" "$b")
-  [[ ${#files[@]} -eq 0 ]] || git diff --quiet "$default" "$b" -- "${files[@]}" || content=no
+  # A branch with no history in common with the default one (gh-pages) has nothing merged.
+  content=no
+  if mb="$(git merge-base "$default" "$b")"; then
+    content=yes
+    files=()
+    while IFS= read -r f; do files+=("$f"); done < <(git diff --name-only "$mb" "$b")
+    [[ ${#files[@]} -eq 0 ]] || git diff --quiet "$default" "$b" -- "${files[@]}" || content=no
+  fi
 
   # Most recent PR from this branch, by anyone. A branch named pr-123 or pr123 is a local
   # checkout of PR 123 under another name.
@@ -90,12 +94,15 @@ done < <(git for-each-ref --format='%(refname:short)|%(upstream:short)|%(objectn
 # Entries next to this repo's worktrees. Skip the folder holding the main clone itself: its
 # siblings are other repos, not leftovers.
 printf '%s\n' "${parents[@]+"${parents[@]}"}" | sort -u | while IFS= read -r p; do
-  [[ -n "$p" && "$p" != "$(dirname "$main")" ]] || continue
+  # A worktree inside the main clone has the clone itself as parent: its entries are the repo's own files.
+  [[ -n "$p" && "$p" != "$(dirname "$main")" && "$p" != "$main" ]] || continue
   for e in "$p"/*; do
     [[ -e "$e" ]] || continue
     git worktree list --porcelain | grep -qxF "worktree $e" && continue
     if [[ -f "$e/.git" ]]; then
       gitdir="$(sed -n 's/^gitdir: //p' "$e/.git")"
+      # worktree.useRelativePaths writes the path relative to the worktree.
+      [[ "$gitdir" == /* ]] || gitdir="$e/$gitdir"
       [[ -d "$gitdir" ]] && state=exists || state=missing
       echo "FOREIGN|$e|$gitdir|$state"
     elif [[ ! -d "$e/.git" ]]; then
