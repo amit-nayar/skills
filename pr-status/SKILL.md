@@ -27,19 +27,21 @@ checks restart).
 ~/dev/me/skills/pr-status/scripts/prs.sh
 ```
 
-Columns (TSV): repo, number, url, `DRAFT`/`OPEN`, review decision, merge state, failed checks,
-pending check count, updated, queued (`1` = in the Mergify queue), title.
+Columns (TSV): repo, number, url, `DRAFT`/`OPEN`/`MERGED`, review decision, merge state, failed checks,
+pending check count, updated, queued (`1` = in the Mergify queue), title. `MERGED` rows are my PRs
+merged in the last 8 hours, with the merge time in the updated column and the other columns empty.
 
 PRs that were in an earlier list in the conversation but are missing now: check them with
 `gh pr view N -R repo --json state,mergedAt` and report them as merged or closed.
 
 ## Output
 
-Answer first with one line of counts: open, how many draft, what merged since the last list, and
+Answer first with one line of counts: open, how many draft, how many merged in the last 8 hours, and
 whether any check failed. Then sections, only the ones that have PRs, each PR one line
 `[#N](url) short title: state, next step`:
 
-1. **Done since last time** (merged or closed) — only if there was an earlier list
+1. **Merged in the last 8 hours**: the `MERGED` rows, with the merge time. Also any PR from an
+   earlier list that has since merged or closed
 2. **Queued** (`queued=1`): wait, with pending checks
 3. **Approved** but not queued: queue it once checks are green
 4. **Failing**: the failed check names
