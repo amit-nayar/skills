@@ -8,7 +8,7 @@ user-invocable: true
 
 Generate a browser-friendly session report that captures the work in a format that is easier to read and share than the terminal transcript.
 
-Before proceeding, read `.agents/skills/session-report/SKILL.md` and use it as the shared foundation for HTML generation, temp-file handling, and browser opening. This skill adds the `share`-specific content requirements below.
+Before proceeding, read `~/dev/me/skills/session-report/SKILL.md` and use it as the shared foundation for HTML generation, temp-file handling, and browser opening. This skill adds the `share`-specific content requirements below.
 
 ## Instructions
 

@@ -8,7 +8,7 @@ user-invocable: true
 
 Generate a browser-friendly analysis of the previous session, with special focus on places where the agent took the wrong path before later converging on the right one.
 
-Before proceeding, read `.agents/skills/session-report/SKILL.md` and use it as the shared foundation for HTML generation, temp-file handling, and browser opening. This skill adds the `analyze`-specific content requirements below.
+Before proceeding, read `~/dev/me/skills/session-report/SKILL.md` and use it as the shared foundation for HTML generation, temp-file handling, and browser opening. This skill adds the `analyze`-specific content requirements below.
 
 ## Instructions
 

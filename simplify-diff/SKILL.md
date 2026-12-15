@@ -19,4 +19,4 @@ Keep tests intact. Handle behaviour changes as fixes, not refactors. Check **Own
 
 Rerun the affected checks. Report `git diff --numstat <base>` plus untracked additions: `Production +18/-6 · Tests +74/-0`. Separate generated files. Explain disproportionate churn. No LOC targets.
 
-Next step after this: security review and test hardening (do the tests check the right things?).
+Next step after this: the `harden-tests` skill, and `/security-review` if the change touches untrusted input.

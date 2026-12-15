@@ -11,9 +11,11 @@ Personal agent skills and command wrappers.
 ## Current skills
 
 - `analyze`
+- `feature`
 - `git-spice`
 - `grill-me`
 - `handoff`
+- `harden-tests`
 - `mobile-cycles`
 - `oft`
 - `pr-private-review`
