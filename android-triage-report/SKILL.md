@@ -354,7 +354,7 @@ Unchanged from before, except the closing line. Research no longer lives in Slac
 ```
 Android triage queue — 3 waiting
 
-• AND-1937 jira and zd CLIs missing on the triage routine host — Low · 8d
+• AND-1937 zd CLI missing on the triage routine host — Low · 8d
 • AND-1952 Crash opening password-protected files — Urgent · 3d · 2 customer tickets (Acme, Globex)
 • AND-1948 Toolbar icons misaligned in RTL — no priority · 21d
 
@@ -404,8 +404,8 @@ the marker would then block the useful comment a later run could have made.
 ## Guidelines
 
 - **Rewrite titles for a reader, not a tracker.** Strip ticket-speak and leading prefixes; keep it
-  under ~80 chars. `Scheduled jira-triage routine: required jira and zd CLIs are not installed` →
-  `jira and zd CLIs missing on the triage routine host`. Never invent detail the issue doesn't have.
+  under ~80 chars. `Scheduled triage routine: required zd CLI is not installed` →
+  `zd CLI missing on the triage routine host`. Never invent detail the issue doesn't have.
 - **Say "no priority"** rather than omitting it, so an untriaged priority is visible as a gap.
 - **Ages**: `<1d` for under 24h, `Nd` up to 21 days, then `Nw`.
 - **Suggested, not decided.** The comment says `Suggested priority: High — <rationale>`; it never

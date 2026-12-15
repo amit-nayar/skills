@@ -63,8 +63,7 @@ Read enough to understand the change and its motivation properly:
 1. Read the PR description.
 2. Read any linked tracker issues. Search the PR title, body, and branch name for issue keys like `AND-123`, and fetch each unique key with the Linear MCP tools (`get_issue`, plus `list_comments` when the discussion looks relevant).
    - If the PR references an issue, reading it is **required**. Do not continue without it.
-   - Older PRs may reference **Jira** keys instead (`ANDR-`, `CORE-`, `IOS-`, `SERVER-`). Jira is read-only historical now, so treat these as best-effort: prefer finding the migrated Linear issue, and if you cannot, note that the original context was unavailable and carry on. **Never abort a review because a tracker lookup failed** — a partial-context review is far more useful than none.
-   - Jira project keys do not map mechanically onto Linear ones, and issue numbers were not always preserved. **Do not translate a key by hand** — search Linear for the issue whose attachments include `https://nutrient.atlassian.net/browse/<OLD-KEY>`; the migration created those backlinks and they still resolve. Teams are also still being renamed, and an old key keeps resolving as an alias after a rename, so a key that works proves nothing about which one is current. The team-key table in `~/.claude/docs/linear-keys.md` is the source of truth and is explicitly a dated snapshot. Read it there rather than copying it here, where it would go stale unnoticed.
+   - Older PRs may cite pre-Linear keys (`ANDR-`, `IOS-`, ...). Never map them by number. Look them up as `~/.claude/docs/linear-keys.md` describes, best-effort. **Never abort a review because a tracker lookup failed.** Note the missing context and carry on.
    - If the PR references no issue at all, skip this step — that is not a reason to abort.
 3. Read the diff:
    ```bash

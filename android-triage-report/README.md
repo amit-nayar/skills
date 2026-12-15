@@ -114,8 +114,7 @@ A dry run is the right way to check the research depth before it lands on custom
 
 ## History
 
-Until 18 Aug 2026 a second routine, `io.amit.claude-jira-triage`, ran `/linear-issue-triage
-Android` every weekday and DM'd a deep per-issue report. It covered the same queue as this Monday
+Until 18 Aug 2026 a second routine ran `/linear-issue-triage Android` every weekday and DM'd a deep per-issue report. It covered the same queue as this Monday
 post, ~30 minutes apart. It was removed and its research folded into this report — so if the
 research ever feels thin, the fix belongs here rather than in a new daily routine.
 
