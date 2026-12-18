@@ -11,26 +11,9 @@ Use this skill when the user wants a private report that reviews a GitHub pull r
 
 - This is a **private** review. Do not post anything to GitHub — no comments, reviews, approvals, or labels.
 - Do not write the report to a file. Just reply to the user with it.
-- Never stash, and never modify the working tree.
-- Verify `gh` auth first with `gh auth status`.
-- Abort immediately (before touching any branch) if:
-  - not inside a git repo, or
-  - the working tree is dirty, or
-  - `gh` is not authenticated.
+- Never check out, stash or reset any clone I work in. Read the PR in a throwaway worktree (below), so the review works whatever state my clone is in.
+- Verify `gh` auth first with `gh auth status`, and abort if it fails.
 - If the user does not specify a PR, pick a random one matching the filter below.
-
-## Repo safety checks
-
-Abort unless all are true:
-
-- Inside a git repo (`git rev-parse --is-inside-work-tree`).
-- `git status --porcelain` is empty.
-
-Before checking out the PR, record the current branch so it can be restored afterward:
-
-```bash
-git rev-parse --abbrev-ref HEAD
-```
 
 ## Resolve the PR
 
@@ -48,13 +31,25 @@ Fetch the selected PR details:
 gh pr view <number> --json number,title,body,author,baseRefName,headRefName,headRefOid,url,files,commits,reviewDecision
 ```
 
-## Check out the PR locally
+## Open the PR in a throwaway worktree
+
+Find a local clone of the PR's repo. Use the current repo if its `origin` is the PR's repo, otherwise take the first path from:
 
 ```bash
-gh pr checkout <number>
+~/dev/me/skills/review-sweep/scripts/find-pr-checkout.sh OWNER/REPO <headRefName>   # second column = $CLONE
 ```
 
-After checkout, confirm the working tree is still clean.
+If there is no clone, review from `gh pr diff` and `gh api` file reads alone, and say so in the report.
+
+Fetch the PR head and add a detached worktree outside `~/dev`, so `work-status` and `cleanup-branches` never see it:
+
+```bash
+git -C "$CLONE" fetch origin "pull/<number>/head"
+WT="$HOME/Library/Caches/pr-private-review/<repo-name>-<number>"
+git -C "$CLONE" worktree add --detach "$WT" FETCH_HEAD
+```
+
+Read files from `$WT`. `pull/<n>/head` also works for PRs from forks.
 
 ## Read and understand the change
 
@@ -73,12 +68,12 @@ Read enough to understand the change and its motivation properly:
 
 In general there is no need to run tests locally because CI will run them.
 
-## Restore state
+## Clean up
 
-When the review is complete, return the checkout to the branch recorded earlier:
+When the review is done, or if it stops early, remove the worktree:
 
 ```bash
-git checkout <original-branch>
+git -C "$CLONE" worktree remove --force "$WT"
 ```
 
 ## Review goals
