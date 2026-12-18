@@ -39,10 +39,18 @@ format is in the script header.
 
 Never touch the default branch or the main clone's checked-out branch.
 
+Release branches, such as `android-12.2-stable`, `release/android-12.2.0` and
+`release/android-12.2.0-update-master`, are only needed locally while a release runs. A
+leftover one also breaks the release script, which refuses to start when it finds only
+one of a release's branches. So delete them whatever their PR or idle time. A release still
+in progress is protected by the worktree rules: a dirty or in-use worktree keeps its branch.
+`git rev-list --count <branch> --not --remotes=origin` counts the commits no origin branch has.
+
 Use the first row that matches.
 
 | Facts | Action |
 |---|---|
+| Release branch: `<platform>-X.Y-stable` or under `release/` | Delete. If it has commits on no origin branch, note its SHA |
 | PR open | Keep |
 | PR merged or closed, `beyond PR` above 0 or `unknown` | Ask, listing the commits the PR doesn't have |
 | PR merged, or `unmerged` is 0, or `content merged` is `yes` | Delete |

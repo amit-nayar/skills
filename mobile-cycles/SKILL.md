@@ -1,6 +1,6 @@
 ---
 name: mobile-cycles
-description: Prepare the Monday mobile cycles meeting. Adds a dated section to the top of the Mobile Cycles Agenda, a Linear document (each person's done and next work from the weekly cycles, plus links to the customer views and each team's triage inbox), then DMs me the link plus private discussion points. Runs Fridays 17:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
+description: Prepare the Monday mobile cycles meeting. Adds a dated section to the top of the Mobile Cycles Agenda, a Linear document (each person's done and next work from the weekly cycles, plus links to the customer views and each team's triage inbox), then DMs me the link plus private discussion points. Runs Fridays 14:00 via launchd so the agenda is ready before Monday; run /mobile-cycles any time.
 user-invocable: true
 argument-hint: "[--dry-run]"
 allowed-tools: Bash, Read, Write

@@ -101,13 +101,14 @@ git -C "$CLONE" worktree add --detach "$WT" "origin/<branch>"
   without the fix.
 - In zsh, quote `"${REF}:path"`: an unquoted `$REF:a…` is read as a history modifier.
 - Commits: match `git log --oneline -10` on the branch; one commit per PR is fine, split only
-  unrelated fixes. Sign first with a time limit, since the 1Password prompt may get no answer:
+  unrelated fixes. Keep a time limit so a signing prompt nobody answers can't hang the run:
 
   ```bash
-  timeout 60 git -C "$WT" commit -m "..." || git -C "$WT" -c commit.gpgsign=false commit -m "..."
+  timeout 60 git -C "$WT" commit -m "..."
   ```
 
-  Never change the repository's or global signing config; note every unsigned commit in the post.
+  If the commit fails, don't push. Mark the PR's items `needs-amit` ("signing failed") and
+  say so in the post.
 - Push without force: `git -C "$WT" push origin HEAD:refs/heads/<branch>`. If it's rejected
   (someone pushed meanwhile), don't rebase or force: mark the items `needs-amit` ("branch moved").
 - Then remove the worktree, always, also after a failure:
@@ -166,7 +167,6 @@ Review sweep:
 
 ## Follow-ups
 - Restack upstack of [#59583](…): [#59971](…)
-- Unsigned commits: `abc1234` on [#59998](…)
 OUTLINE
 USER_ID=$(curl -s https://slack.com/api/auth.test --header "Authorization: Bearer $SLACK_API_TOKEN_OFT" | python3 -c 'import json,sys;print(json.load(sys.stdin)["user_id"])')
 python3 ~/dev/me/skills/oft/scripts/build_message.py "$SCRATCH/outline.md" "$USER_ID" --preview

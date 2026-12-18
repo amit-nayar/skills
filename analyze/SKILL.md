@@ -14,10 +14,10 @@ Before proceeding, read `~/dev/me/skills/session-report/SKILL.md` and use it as 
 
 Analyze the immediately previous session, not the current one.
 
-Preferred source selection:
-1. If Codex session files are available, identify the previous session from `~/.codex/session_index.jsonl` or `~/.codex/sessions/` by timestamp and load that transcript.
-2. If Codex session files are unavailable, use the closest available prior session artifact.
-3. State which source you used.
+Find the previous session's transcript:
+1. Claude Code: list `~/.claude/projects/<project>/*.jsonl` by modification time, where `<project>` is the current working directory with `/` and `.` replaced by `-` (for example `-Users-amit-dev-tpl`). The newest file is this session. Take the one before it.
+2. Codex: if you are running under Codex, use `~/.codex/session_index.jsonl` or `~/.codex/sessions/` instead.
+3. State which file you used.
 
 Your job is not to produce a generic summary. Instead, reconstruct the path the agent took and identify:
 - where it explored too broadly
