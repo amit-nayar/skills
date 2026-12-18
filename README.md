@@ -21,9 +21,7 @@ Personal agent skills and command wrappers.
 - `pr-private-review`
 - `pr-status`
 - `project-update`
-- `retrace`
 - `review-sweep`
 - `session-report`
-- `share`
 - `simplify-diff`
 - `tidy-repo`

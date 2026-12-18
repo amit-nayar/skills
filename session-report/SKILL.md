@@ -1,6 +1,6 @@
 ---
 name: session-report
-description: Create a polished standalone HTML report from an agent session. Use when the user wants a session exported to a browser-friendly page, or when another skill needs a shared workflow for rendering session history, commands, findings, and outcomes as HTML.
+description: Create a polished standalone HTML report from an agent session. Use when the user asks to share a session, export the session trail, present terminal work as a readable webpage, or when another skill needs a shared workflow for rendering session history, commands, findings, and outcomes as HTML.
 user-invocable: true
 ---
 
@@ -8,7 +8,7 @@ user-invocable: true
 
 Create a standalone HTML report for a session. This is the shared workflow for browser-friendly session reporting.
 
-Use this skill directly when the request is generic, and use it as the common foundation for more specific reporting skills such as `share` or `analyze`.
+Use this skill directly when the request is generic, and use it as the common foundation for more specific reporting skills such as `analyze`.
 
 ## Workflow
 
@@ -48,7 +48,7 @@ The page should:
 Recommended shared layout:
 - Header with title, timestamp, and session source
 - Summary cards
-- Main narrative or timeline section
+- Main narrative or timeline section: the route to the solution, with key discoveries, decisions and why, and dead ends or reversals
 - Commands and evidence section
 - Files changed section
 - Current state and next steps
@@ -69,7 +69,6 @@ Recommended shared layout:
 ## Notes For Specialized Skills
 
 Specialized report skills should reuse this workflow and add only their task-specific sections:
-- `share`: human-friendly session recap and route-to-solution report
 - `analyze`: retrospective focused on wrong turns, root causes, and repo improvements
 
 Avoid duplicating generic HTML, artifact, and browser-open instructions when this skill already covers them.

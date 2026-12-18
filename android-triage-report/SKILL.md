@@ -41,22 +41,19 @@ clearly marked as an unreviewed machine suggestion.
   wake-up catch-up from double-posting.
 - nothing — build, post to Slack, and comment on each issue.
 
-## Transport: MCP first, GraphQL when headless
+## Transport: GraphQL when scheduled, MCP interactively
 
-This skill has two ways to reach Linear. **Check which one you have before step 1** — do not
-discover it by watching a tool call fail.
+This skill has two ways to reach Linear. Pick one before step 1 from the environment, not by
+watching a tool call fail:
 
-**Interactive runs** use the `mcp__claude_ai_Linear__*` tools named throughout the steps below.
-That is the normal path.
+- **Scheduled run** (`$CLAUDE_ROUTINE` is `1`, set by `run-claude-routine.sh`): use the Linear
+  GraphQL API over `Bash` for every Linear call. The routine authenticates with
+  `CLAUDE_CODE_OAUTH_TOKEN`, which never loads claude.ai connectors (see
+  `~/.claude/docs/routines.md`), so the `mcp__claude_ai_Linear__*` tools are not there.
+- **Interactive run**: use the `mcp__claude_ai_Linear__*` tools named in the steps below. If they
+  are missing or unauthorized, switch to GraphQL. Don't report an outage and don't abort.
 
-**The MCP tools usually work headless too** — verified 24 Aug 2026 under `claude -p
---dangerously-skip-permissions` with a stripped launchd-like environment, where all 62
-`mcp__claude_ai_Linear__*` tools were present. Prefer them whenever they are there.
-
-**But they are not guaranteed.** The 24 Aug 08:55 launchd run found the connector unauthorized and
-had to improvise; nothing in the environment explained it, so treat it as an intermittent
-connector/token failure rather than something you can predict or prevent. When it happens, **do not
-report an outage and do not abort** — fall back to the Linear GraphQL API over `Bash`:
+GraphQL setup:
 
 ```bash
 set -a && . ~/.zprofile >/dev/null 2>&1; set +a   # $LINEAR_API_KEY is a login-shell var
@@ -77,19 +74,30 @@ Stable ids, verified 2026-08-24:
 Filter on state **type**, not name or id, for the same reason step 1 does. The team id is only a
 convenience — re-resolve it from the key if the query errors.
 
-### The fallback queries
+### The GraphQL queries
 
-Step 1 (queue + everything steps 3 and 7a need, in one round trip):
+Step 1 (queue + everything steps 3 and 7a need, in one round trip). Triage age is the newest
+`history` entry whose `toState.type` is `triage`. `needs` are the customer needs. `id` is the
+UUID that `commentCreate` needs:
 
 ```bash
 curl -s -X POST https://api.linear.app/graphql \
   -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" \
-  -d '{"query":"query($t:ID!){ issues(first:100, includeArchived:false, filter:{ team:{id:{eq:$t}}, state:{type:{eq:\"triage\"}} }) { nodes { identifier title url priority createdAt labels{nodes{name}} assignee{name} comments{nodes{id body user{name} createdAt}} attachments{nodes{title url}} } } }","variables":{"t":"49ba99f2-5b71-4950-a141-d7d50dad01d6"}}' \
+  -d '{"query":"query($t:ID!){ issues(first:100, includeArchived:false, filter:{ team:{id:{eq:$t}}, state:{type:{eq:\"triage\"}} }) { nodes { id identifier title url priority createdAt history(first:50){nodes{createdAt toState{name type}}} needs{nodes{customer{name}}} labels{nodes{name}} assignee{name} comments{nodes{id body user{name} createdAt}} attachments{nodes{title url}} } } }","variables":{"t":"49ba99f2-5b71-4950-a141-d7d50dad01d6"}}' \
   | tr -d '\000-\010\013-\037' | jq .
 ```
 
 `includeArchived: false` is load-bearing. With it set to `true` the same query returns six trashed
 `[SPIKE] … safe to delete` issues from the 4–5 Aug label-group probes, which are not triage work.
+
+Step 4b duplicate search (whole workspace; `$Q` is the normalized title keywords):
+
+```bash
+curl -s -X POST https://api.linear.app/graphql \
+  -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" \
+  -d "$(jq -n --arg q "$Q" '{query:"query($q:String!){ searchIssues(term:$q, first:10){ nodes{ identifier title url state{type} team{key} } } }", variables:{q:$q}}')" \
+  | tr -d '\000-\010\013-\037' | jq .
+```
 
 Step 7 (`commentCreate` is the GraphQL equivalent of `save_comment`; `issueId` is the issue's UUID,
 not its `AND-` key):
@@ -390,8 +398,8 @@ which SDK version, and does the author id appear in the raw Instant payload? Lea
 `Triage` until that lands.
 ```
 
-A missing Linear **MCP** connection is not a data-source outage — it is an intermittent fault with
-a documented workaround, and **Transport** above says what to do instead. If a data source is
+A missing Linear **MCP** connection is not a data-source outage: **Transport** above says what to
+do instead. If a data source is
 genuinely down — Linear
 returning errors, monorepo checkout missing — say that once, in plain words, in the affected line (`**Code:** not investigated — monorepo checkout unavailable this
 run.`). Never post a comment whose labels are present but empty, and never let a source outage
@@ -451,8 +459,8 @@ the marker would then block the useful comment a later run could have made.
     it.
 19. **DON'T exit non-zero on "nothing to report"** — the launchd runner treats non-zero as failure
     and will retry on the next wake.
-20. **DON'T treat a missing Linear MCP connection as a failure** — it is intermittent, not a
-    blocker. Switch to the GraphQL transport, say which one you used, and carry on.
+20. **DON'T try the Linear MCP tools on a scheduled run** — they never load there. Use GraphQL
+    from the start, and say which transport you used.
 21. **DON'T re-derive the triage filter every run** — the ids, the state type, and the one
     `started` sanity check are all in **Transport**. Probing archived issues and alternate team
     keys to confirm a zero burns most of the run's turns for an answer that is already written down.

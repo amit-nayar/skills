@@ -99,7 +99,7 @@ $ANDROID_TOOL debug logs --package com.pspdfkit.catalog --level W --lines 300 --
 
 - Zero new errors; explain any new warnings.
 - Look specifically at PSPDFKit/Nutrient tags for the touched subsystem.
-- Obfuscated stack trace → use the /retrace skill with the build's mapping file.
+- Obfuscated stack trace → run `$ANDROID_HOME/cmdline-tools/latest/bin/retrace <mapping.txt> <trace.txt>` with the build's mapping file.
 
 ## 7. Report
 

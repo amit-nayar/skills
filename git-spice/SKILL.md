@@ -121,21 +121,9 @@ gs ss -u                               # update existing CRs only, don't create 
 gs uss                                 # current branch + above only (useful when bottom is already merged)
 ```
 
-**Always set a meaningful PR title and body — git-spice does NOT write a description.** `--fill` just copies the commit: first line → title, rest → body. That is rarely a good PR description. After submitting, edit it:
+**Always set a meaningful PR title and body — git-spice does NOT write a description.** `--fill` just copies the commit: first line → title, rest → body. After submitting, write the body from the repo's `.github/pull_request_template.md` (the monorepo's is the model), following the template's comments, and set it with `gh pr edit <num> --title "..." --body-file <file>`.
 
-```bash
-gh pr edit <num> --title "..." --body "$(cat <<'EOF'
-## What
-<one-paragraph summary of the user-visible change>
-## Why / root cause
-<the actual cause, not the symptom>
-## Testing
-<how it was verified — tests added, manual repro, etc.>
-EOF
-)"
-```
-
-If `spice.submit.template` is configured, fill *that* template's sections rather than dumping the raw commit message. git-spice applies `spice.submit.draft` and `spice.submit.assignees` from config automatically, but it never adds **labels** or other repo-required metadata — add those yourself (`gh pr edit --add-label ...`) and check the repo's own AGENTS/CLAUDE.md for PR conventions (title prefix, draft, labels).
+git-spice applies `spice.submit.draft` and `spice.submit.assignees` from config automatically, but it never adds **labels** or other repo-required metadata — add those yourself (`gh pr edit --add-label ...`) and check the repo's own AGENTS/CLAUDE.md for PR conventions (title prefix, draft, labels).
 
 ### 4. Sync with trunk
 
@@ -207,9 +195,7 @@ gs buntr                          # stop tracking
 - **Use `gs ss` / `gs uss` / `gs branch submit` for branches in a dependent PR stack.** Use plain Git and `gh` for standalone work, even if a lone branch is tracked.
 - **Never start an interactive rebase via `gs sr` / `gs usr` / `gs br` when conflicts are possible.** Walk the stack manually with `git rebase --onto` as described above. Only run `gs sr --no-prompt` once the tree is already clean (as a confirmation pass).
 - **Keep hooks enabled unless the user asks otherwise.** `gs ss` respects `--no-verify`, do not pass it unless the user asks.
-- **Attempt signing for every commit.** Try a signed commit first, including amendments. If that attempt fails, create the commit unsigned with a command-scoped override such as `git -c commit.gpgsign=false commit -m "..."`. Attempt signing again for each later commit; one failure does not carry forward. Do not block work or ask for approval after signing fails. For git-spice commands that create commits, propagate a temporary Git configuration to their subprocesses only after the signing attempt fails. Leave repository and global signing defaults unchanged. Report unsigned commits so they can be signed later. Re-signing changes commit IDs and may require restacking and resubmitting affected branches; do that when requested.
 - If the current repo is not git-spice initialized (`gs ls` errors), do not try to "fix" it — just use plain git and let the user know.
-- Do not confuse with `mergify stack` — that's a different tool. If the user invokes via `/mergify-stack`, defer to the mergify-stack skill.
 - When something fails because the stack is in a weird state, run `gs ls` and `git status` and show the user, rather than guessing.
 
 ## Common one-liners the user runs
